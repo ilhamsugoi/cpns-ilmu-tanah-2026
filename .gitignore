@@ -1,0 +1,6 @@
+.netlify
+__pycache__/
+*.pyc
+/spf.json
+/*.xlsx
+/*.csv
