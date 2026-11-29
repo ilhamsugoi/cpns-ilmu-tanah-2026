@@ -2,7 +2,7 @@ import { downloadFilteredCsv, downloadFilteredXlsx } from "./xlsx-export.js";
 
 const STORAGE_KEY = "cpns_ilmu_tanah_saved_v1";
 const GUIDE_SEEN_KEY = "cpns_ilmu_tanah_guide_seen_v1";
-const PAGE_SIZE = 25;
+const DEFAULT_PAGE_SIZE = 20;
 
 const CAT_META = {
   ilmu_tanah: {
@@ -53,7 +53,8 @@ const state = {
   jenis: "",
   eselon: "",
   sort: "default",
-  visibleCount: PAGE_SIZE,
+  page: 1,
+  pageSize: DEFAULT_PAGE_SIZE,
   selectedId: null,
   savedIds: new Set(),
 };
@@ -380,8 +381,11 @@ function applyFilters({ resetPage = true } = {}) {
   }
 
   state.filtered = res;
+  const totalPages = Math.max(1, Math.ceil(res.length / state.pageSize));
   if (resetPage) {
-    state.visibleCount = PAGE_SIZE;
+    state.page = 1;
+  } else if (state.page > totalPages) {
+    state.page = totalPages;
   }
 
   if (state.selectedId && !res.some((x) => x.id === state.selectedId)) {
@@ -485,9 +489,25 @@ function renderCardHtml(it) {
   `;
 }
 
+function buildPageNumbers(current, total) {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push("...");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push("...");
+  pages.push(total);
+  return pages;
+}
+
 function renderList() {
   const listEl = $("formasiList");
-  const wrapEl = $("loadMoreWrap");
+  const wrapEl = $("paginationWrap");
+  const controlsEl = $("paginationControls");
+  const infoEl = $("paginationInfo");
 
   if (state.filtered.length === 0) {
     const isSavedTab = state.cat === "saved";
@@ -505,16 +525,41 @@ function renderList() {
     return;
   }
 
-  const slice = state.filtered.slice(0, state.visibleCount);
+  const total = state.filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+  if (state.page > totalPages) state.page = totalPages;
+  if (state.page < 1) state.page = 1;
+
+  const startIdx = (state.page - 1) * state.pageSize;
+  const endIdx = Math.min(startIdx + state.pageSize, total);
+  const slice = state.filtered.slice(startIdx, endIdx);
   listEl.innerHTML = slice.map(renderCardHtml).join("");
 
-  const remaining = state.filtered.length - slice.length;
-  if (remaining > 0) {
-    wrapEl.hidden = false;
-    $("btnLoadMore").textContent = `Muat ${Math.min(PAGE_SIZE, remaining)} formasi lagi`;
-    $("loadMoreInfo").textContent = `Menampilkan ${fmtNum(slice.length)} dari ${fmtNum(state.filtered.length)} formasi`;
-  } else {
-    wrapEl.hidden = true;
+  wrapEl.hidden = false;
+  infoEl.textContent = `Menampilkan ${fmtNum(startIdx + 1)}–${fmtNum(endIdx)} dari ${fmtNum(total)} formasi (Hal. ${fmtNum(state.page)}/${fmtNum(totalPages)})`;
+
+  const nums = buildPageNumbers(state.page, totalPages);
+  controlsEl.innerHTML = [
+    `<button type="button" class="page-btn" data-page="${state.page - 1}" ${state.page <= 1 ? "disabled" : ""} aria-label="Halaman sebelumnya">‹ Prev</button>`,
+    ...nums.map((p) =>
+      p === "..."
+        ? `<span class="page-ellipsis">…</span>`
+        : `<button type="button" class="page-btn ${p === state.page ? "active" : ""}" data-page="${p}" ${p === state.page ? 'aria-current="page"' : ""}>${p}</button>`
+    ),
+    `<button type="button" class="page-btn" data-page="${state.page + 1}" ${state.page >= totalPages ? "disabled" : ""} aria-label="Halaman berikutnya">Next ›</button>`,
+  ].join("");
+}
+
+function goToPage(newPage) {
+  const totalPages = Math.max(1, Math.ceil(state.filtered.length / state.pageSize));
+  const target = Math.max(1, Math.min(totalPages, Number(newPage)));
+  if (target === state.page) return;
+  state.page = target;
+  renderList();
+  const statusEl = document.querySelector(".status-bar");
+  if (statusEl) {
+    const top = statusEl.getBoundingClientRect().top + window.scrollY - 76;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   }
 }
 
@@ -1272,9 +1317,16 @@ function bindEvents() {
     applyFilters({ resetPage: true });
   });
 
-  // Load more
-  $("btnLoadMore").addEventListener("click", () => {
-    state.visibleCount += PAGE_SIZE;
+  // Pagination
+  $("paginationControls").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-page]");
+    if (!btn || btn.disabled) return;
+    goToPage(Number(btn.dataset.page));
+  });
+
+  $("perPageSelect").addEventListener("change", (e) => {
+    state.pageSize = Number(e.target.value) || DEFAULT_PAGE_SIZE;
+    state.page = 1;
     renderList();
   });
 

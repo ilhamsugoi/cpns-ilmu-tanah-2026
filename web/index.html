@@ -250,10 +250,20 @@
             <div class="skeleton-card"></div>
             <div class="skeleton-card"></div>
           </div>
-          <div class="load-more-wrap" id="loadMoreWrap" hidden>
-            <button type="button" id="btnLoadMore" class="btn btn-outline">Muat lebih banyak formasi</button>
-            <span class="load-more-info" id="loadMoreInfo"></span>
-          </div>
+          <nav class="pagination-wrap" id="paginationWrap" aria-label="Navigasi halaman formasi" hidden>
+            <div class="pagination-controls" id="paginationControls"></div>
+            <div class="pagination-meta">
+              <span class="load-more-info" id="paginationInfo"></span>
+              <label class="per-page-wrap">
+                <span>Tampil:</span>
+                <select id="perPageSelect" aria-label="Jumlah formasi per halaman">
+                  <option value="20" selected>20 / hal</option>
+                  <option value="50">50 / hal</option>
+                  <option value="100">100 / hal</option>
+                </select>
+              </label>
+            </div>
+          </nav>
         </div>
 
         <aside class="detail-col" id="detailCol" aria-label="Detail formasi">
