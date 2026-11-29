@@ -1990,6 +1990,14 @@ body {
     gap: 5px;
   }
 
+  .download-dropdown {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    top: 96px;
+    width: auto;
+  }
+
   .search-row {
     grid-template-columns: 1fr;
   }

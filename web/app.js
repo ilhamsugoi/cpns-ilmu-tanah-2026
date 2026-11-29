@@ -271,8 +271,8 @@ function applyTheme(theme) {
   const moon = $("iconMoon");
   const sun = $("iconSun");
   if (moon && sun) {
-    moon.hidden = isDark;
-    sun.hidden = !isDark;
+    moon.toggleAttribute("hidden", isDark);
+    sun.toggleAttribute("hidden", !isDark);
   }
 }
 
@@ -433,7 +433,18 @@ function applyFilters({ resetPage = true } = {}) {
     return true;
   });
 
-  if (state.sort === "peluang_best") {
+  if (state.sort === "default") {
+    const catRank = { ilmu_tanah: 1, sdl: 2, pertanian: 3, pppk: 4 };
+    const jfRank = (jf) => ((jf || "").toUpperCase() === "UMUM" ? 0 : 1);
+    res = [...res].sort(
+      (a, b) =>
+        (catRank[a.cat] || 9) - (catRank[b.cat] || 9) ||
+        jfRank(a.jf) - jfRank(b.jf) ||
+        a._comp.ratio - b._comp.ratio ||
+        b.q - a.q ||
+        a.jab.localeCompare(b.jab, "id")
+    );
+  } else if (state.sort === "peluang_best") {
     res = [...res].sort(
       (a, b) =>
         a._comp.ratio - b._comp.ratio ||
