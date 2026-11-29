@@ -34,6 +34,10 @@
         </span>
       </a>
       <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnGuide" title="Buka panduan penggunaan">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Panduan
+        </button>
         <div class="download-menu">
           <button type="button" class="btn btn-outline btn-sm" id="btnDownloadToggle" aria-expanded="false">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -259,6 +263,74 @@
         <button type="button" class="icon-close" id="mobileSheetClose" aria-label="Tutup detail">✕</button>
       </div>
       <div class="mobile-sheet-body" id="mobileDetailContainer"></div>
+    </div>
+  </div>
+
+  <!-- Welcome / Tutorial Modal -->
+  <div class="modal" id="guideModal" hidden role="dialog" aria-modal="true" aria-label="Panduan penggunaan website">
+    <div class="modal-backdrop" id="guideBackdrop"></div>
+    <div class="modal-box modal-box-guide">
+      <div class="guide-hero">
+        <div class="guide-hero-top">
+          <span class="guide-kicker">Selamat Datang • Panduan Cepat</span>
+          <button type="button" class="icon-close guide-close" id="guideClose" aria-label="Tutup panduan">✕</button>
+        </div>
+        <h3>Cara Pakai Info Formasi CPNS Ilmu Tanah 2026</h3>
+        <p>4 langkah singkat untuk mencari formasi paling cocok, cek alamat kantor, hingga membandingkan peluang lolos.</p>
+      </div>
+      <div class="modal-body guide-body">
+        <ol class="guide-steps">
+          <li class="guide-step">
+            <span class="guide-num">1</span>
+            <div>
+              <strong>Pahami Warna Tab Linieritas</strong>
+              <p>
+                <span class="badge badge-green">S-1 Ilmu Tanah</span> tercantum eksplisit di SSCASN (paling aman).
+                <span class="badge badge-amber">Sumber Daya Lahan</span> &amp; <span class="badge badge-blue">Pertanian</span> adalah jurusan serumpun—pastikan cek pengumuman resmi instansi soal linieritas ijazah.
+                <span class="badge badge-purple">PPPK</span> adalah bonus formasi PPPK semua jurusan.
+              </p>
+            </div>
+          </li>
+          <li class="guide-step">
+            <span class="guide-num">2</span>
+            <div>
+              <strong>Filter Provinsi, Wilayah &amp; Urutkan Peluang</strong>
+              <p>
+                Pakai kolom pencarian (bisa ketik kota, balai, <em>BPDAS</em>, atau nama jalan) dan filter <strong>Provinsi Kantor</strong>.
+                Klik <strong>Analisis Persaingan</strong> atau pilih urutan <em>Peluang Terbaik</em> untuk melihat formasi dengan jumlah jurusan pesaing paling sedikit per kursi.
+              </p>
+            </div>
+          </li>
+          <li class="guide-step">
+            <span class="guide-num">3</span>
+            <div>
+              <strong>Klik Kartu untuk Detail, Alamat Kantor &amp; Syarat</strong>
+              <p>
+                Di panel detail tersedia <strong>Alamat Kantor + Google Maps</strong>, status <strong>Fungsional / Pelaksana</strong>, estimasi gaji, analisis persaingan, daftar syarat wajib/opsional, dan tombol <strong>Salin Ringkasan (WA)</strong>.
+              </p>
+            </div>
+          </li>
+          <li class="guide-step">
+            <span class="guide-num">4</span>
+            <div>
+              <strong>Simpan (⭐), Bandingkan, &amp; Unduh Hasil Filter</strong>
+              <p>
+                Klik ikon bintang <strong>☆</strong> di 2+ formasi incaran lalu tekan <strong>Bandingkan</strong>. Kamu juga bisa klik <strong>Unduh Filter (.xlsx / .csv)</strong> untuk mengunduh hanya daftar formasi sesuai filter aktif.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <div class="guide-footer">
+        <label class="guide-check">
+          <input type="checkbox" id="guideDontShow" checked />
+          <span>Jangan tampilkan otomatis lagi di browser ini</span>
+        </label>
+        <div class="guide-footer-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="guideOpenAnalysis">Lihat Analisis Persaingan</button>
+          <button type="button" class="btn btn-primary btn-sm" id="guideStartBtn">Mulai Cari Formasi</button>
+        </div>
+      </div>
     </div>
   </div>
 

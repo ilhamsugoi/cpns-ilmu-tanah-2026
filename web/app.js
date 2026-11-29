@@ -1,6 +1,7 @@
 import { downloadFilteredCsv, downloadFilteredXlsx } from "./xlsx-export.js";
 
 const STORAGE_KEY = "cpns_ilmu_tanah_saved_v1";
+const GUIDE_SEEN_KEY = "cpns_ilmu_tanah_guide_seen_v1";
 const PAGE_SIZE = 25;
 
 const CAT_META = {
@@ -1044,6 +1045,33 @@ function closeAnalysisModal() {
   document.body.style.overflow = "";
 }
 
+function openGuideModal() {
+  $("guideModal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeGuideModal() {
+  if ($("guideDontShow")?.checked) {
+    try {
+      localStorage.setItem(GUIDE_SEEN_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+  }
+  $("guideModal").hidden = true;
+  document.body.style.overflow = "";
+}
+
+function maybeShowFirstVisitGuide() {
+  try {
+    if (!localStorage.getItem(GUIDE_SEEN_KEY)) {
+      openGuideModal();
+    }
+  } catch {
+    openGuideModal();
+  }
+}
+
 function syncChipsHighlight() {
   const cur = state.query.trim().toLowerCase();
   document.querySelectorAll(".chip[data-q]").forEach((btn) => {
@@ -1064,6 +1092,16 @@ function bindEvents() {
   document.addEventListener("click", () => {
     dlMenu.hidden = true;
     dlBtn.setAttribute("aria-expanded", "false");
+  });
+
+  // Guide modal
+  $("btnGuide").addEventListener("click", openGuideModal);
+  $("guideClose").addEventListener("click", closeGuideModal);
+  $("guideBackdrop").addEventListener("click", closeGuideModal);
+  $("guideStartBtn").addEventListener("click", closeGuideModal);
+  $("guideOpenAnalysis").addEventListener("click", () => {
+    closeGuideModal();
+    openAnalysisModal();
   });
 
   // Filtered export & analysis buttons
@@ -1334,6 +1372,7 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (!$("guideModal").hidden) closeGuideModal();
       if (!$("analysisModal").hidden) closeAnalysisModal();
       if (!$("compareModal").hidden) closeCompareModal();
       if (!$("mobileSheet").hidden) closeMobileSheet();
@@ -1362,6 +1401,7 @@ async function init() {
     renderStatsHeader();
     syncDropdownOptions();
     applyFilters({ resetPage: true });
+    maybeShowFirstVisitGuide();
   } catch (err) {
     $("statusSummary").textContent = "Gagal memuat data formasi.";
     $("formasiList").innerHTML = `
