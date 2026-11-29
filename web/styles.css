@@ -1967,6 +1967,29 @@ body {
     display: none;
   }
 
+  .topbar-inner {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .brand {
+    width: 100%;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .topbar-actions .btn-sm {
+    padding: 6px 8px;
+    font-size: 0.75rem;
+    gap: 5px;
+  }
+
   .search-row {
     grid-template-columns: 1fr;
   }

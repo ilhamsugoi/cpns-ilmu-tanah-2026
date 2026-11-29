@@ -286,7 +286,7 @@ function initTheme() {
   if (saved === "dark" || saved === "light") {
     applyTheme(saved);
   } else {
-    applyTheme("light");
+    applyTheme("dark");
   }
 }
 
