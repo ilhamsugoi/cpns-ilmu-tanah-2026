@@ -2,6 +2,8 @@ import { downloadFilteredCsv, downloadFilteredXlsx } from "./xlsx-export.js";
 
 const STORAGE_KEY = "cpns_ilmu_tanah_saved_v1";
 const GUIDE_SEEN_KEY = "cpns_ilmu_tanah_guide_seen_v1";
+const DOCS_KEY = "cpns_ilmu_tanah_docs_v1";
+const THEME_KEY = "cpns_ilmu_tanah_theme_v1";
 const DEFAULT_PAGE_SIZE = 20;
 
 const CAT_META = {
@@ -57,6 +59,9 @@ const state = {
   pageSize: DEFAULT_PAGE_SIZE,
   selectedId: null,
   savedIds: new Set(),
+  checkedDocs: new Set(),
+  analysisTab: "jabatan",
+  provSort: "count",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -232,6 +237,81 @@ function persistSaved() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.savedIds]));
   } catch {
     // ignore quota errors
+  }
+}
+
+function docKeyOf(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
+function loadCheckedDocs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DOCS_KEY) || "[]");
+    if (Array.isArray(raw)) state.checkedDocs = new Set(raw);
+  } catch {
+    state.checkedDocs = new Set();
+  }
+}
+
+function persistCheckedDocs() {
+  try {
+    localStorage.setItem(DOCS_KEY, JSON.stringify([...state.checkedDocs]));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  const moon = $("iconMoon");
+  const sun = $("iconSun");
+  if (moon && sun) {
+    moon.hidden = isDark;
+    sun.hidden = !isDark;
+  }
+}
+
+function initTheme() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem(THEME_KEY);
+  } catch {
+    saved = null;
+  }
+  if (saved === "dark" || saved === "light") {
+    applyTheme(saved);
+  } else {
+    applyTheme("light");
+  }
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const next = cur === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // ignore
+  }
+}
+
+function syncUrlWithSelected(id) {
+  try {
+    const url = new URL(window.location.href);
+    if (id) {
+      url.searchParams.set("id", id);
+    } else {
+      url.searchParams.delete("id");
+    }
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    // ignore
   }
 }
 
@@ -718,24 +798,38 @@ function buildDetailHtml(it) {
       </div>
 
       <div class="detail-section">
-        <h4>Persyaratan Administrasi (${reqs.length} dokumen)</h4>
+        <div class="req-header-row">
+          <h4>Checklist Persyaratan Administrasi (${reqs.length} dokumen)</h4>
+          <span class="req-progress">Siap ${reqs.filter((r) => state.checkedDocs.has(docKeyOf(r.n))).length}/${reqs.length}</span>
+        </div>
         <ol class="req-list">
           ${reqs
-            .map(
-              (r, idx) => `
-            <li class="req-item">
+            .map((r, idx) => {
+              const dk = docKeyOf(r.n);
+              const isDone = state.checkedDocs.has(dk);
+              return `
+            <li class="req-item ${isDone ? "checked" : ""}">
               <span class="req-num">${idx + 1}</span>
-              <div class="req-content">
-                <p>${esc(r.n)}</p>
-                <span class="req-tag ${r.w ? "wajib" : "opsional"}">
-                  ${r.jf ? `Wajib (${esc(r.jf)})` : r.w ? "Wajib" : "Tambahan / Opsional"}
-                </span>
-              </div>
+              <label class="req-check-label">
+                <input type="checkbox" class="req-check" data-doc-key="${esc(dk)}" ${isDone ? "checked" : ""} />
+                <div class="req-content">
+                  <p>${esc(r.n)}</p>
+                  <span class="req-tag ${r.w ? "wajib" : "opsional"}">
+                    ${r.jf ? `Wajib (${esc(r.jf)})` : r.w ? "Wajib" : "Tambahan / Opsional"}
+                  </span>
+                </div>
+              </label>
             </li>
-          `
-            )
+          `;
+            })
             .join("")}
         </ol>
+      </div>
+
+      <div class="detail-report-wrap">
+        <button type="button" class="btn btn-ghost btn-sm" data-report-id="${esc(it.id)}">
+          Ada kesalahan alamat/data? Laporkan formasi ini
+        </button>
       </div>
     </div>
   `;
@@ -785,6 +879,7 @@ async function copyShareText(id) {
   const cm = CAT_META[it.cat];
   const off = getOffice(it);
   const comp = it._comp;
+  const directUrl = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(it.id)}`;
   const text = [
     `*Formasi CASN 2026 (${cm.shortLabel})*`,
     `Jabatan: ${it.jab} (${it.kj})`,
@@ -797,7 +892,8 @@ async function copyShareText(id) {
     `Estimasi Gaji: ${fmtRp(it.gmin, it.gmax)}`,
     `Usia: ${fmtAge(it.umin, it.umax)}`,
     `Jurusan Cocok: ${it.m.join(", ")}`,
-    `Portal Resmi: https://sscasn.bkn.go.id/daftar-formasi`,
+    `Lihat Detail Langsung: ${directUrl}`,
+    `Portal Resmi SSCASN: https://sscasn.bkn.go.id/daftar-formasi`,
   ].join("\n");
 
   try {
@@ -983,7 +1079,83 @@ function closeCompareModal() {
   document.body.style.overflow = "";
 }
 
-function openAnalysisModal() {
+function renderAnalysisBody() {
+  const tabsHtml = `
+    <div class="an-tabs" role="tablist">
+      <button type="button" class="an-tab-btn ${state.analysisTab === "jabatan" ? "active" : ""}" data-an-tab="jabatan">
+        Peta Persaingan &amp; Top 10 Peluang
+      </button>
+      <button type="button" class="an-tab-btn ${state.analysisTab === "provinsi" ? "active" : ""}" data-an-tab="provinsi">
+        Sebaran per Provinsi (CPNS)
+      </button>
+    </div>
+  `;
+
+  if (state.analysisTab === "provinsi") {
+    const pmap = new Map();
+    for (const it of state.items) {
+      if (it.cat === "pppk") continue;
+      const prv = getOffice(it).prv || "Lainnya";
+      let e = pmap.get(prv);
+      if (!e) {
+        e = { prv, rows: 0, quota: 0, tanahRows: 0, tanahQuota: 0 };
+        pmap.set(prv, e);
+      }
+      e.rows += 1;
+      e.quota += it.q || 0;
+      if (it.cat === "ilmu_tanah") {
+        e.tanahRows += 1;
+        e.tanahQuota += it.q || 0;
+      }
+    }
+    const provStats = [...pmap.values()].sort((a, b) =>
+      state.provSort === "quota"
+        ? b.quota - a.quota || b.rows - a.rows
+        : b.rows - a.rows || b.quota - a.quota
+    );
+    const maxVal = Math.max(
+      ...provStats.map((p) => (state.provSort === "quota" ? p.quota : p.rows)),
+      1
+    );
+
+    $("analysisBody").innerHTML = `
+      ${tabsHtml}
+      <div class="an-section">
+        <div class="an-subbar">
+          <div>
+            <h4>Sebaran Formasi CPNS di ${provStats.length} Provinsi (Klik untuk Filter)</h4>
+            <p class="an-desc" style="margin-bottom:0">Klik salah satu provinsi untuk langsung menyaring daftar formasi berdasarkan kantor di provinsi tersebut.</p>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="chip ${state.provSort === "count" ? "active" : ""}" data-prov-sort="count">Urut: Formasi Terbanyak</button>
+            <button type="button" class="chip ${state.provSort === "quota" ? "active" : ""}" data-prov-sort="quota">Urut: Kuota Terbanyak</button>
+          </div>
+        </div>
+        <div class="bar-chart">
+          ${provStats
+            .map((p) => {
+              const val = state.provSort === "quota" ? p.quota : p.rows;
+              const pct = Math.max(4, Math.round((val / maxVal) * 100));
+              return `
+                <div class="bar-row" data-an-prov="${esc(p.prv)}">
+                  <div class="bar-label">
+                    <strong>${esc(p.prv)}</strong>
+                    <small>S-1 Ilmu Tanah: ${fmtNum(p.tanahRows)} formasi (${fmtNum(p.tanahQuota)} kuota)</small>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill meter-low" style="width: ${pct}%"></div>
+                  </div>
+                  <div class="bar-val">${fmtNum(p.rows)} unit • ${fmtNum(p.quota)} kursi</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   // Aggregate by (instansi, jabatan)
   const map = new Map();
   for (const it of state.items) {
@@ -1026,7 +1198,8 @@ function openAnalysisModal() {
     .sort((a, b) => a._comp.ratio - b._comp.ratio || b.q - a.q)
     .slice(0, 10);
 
-  const html = `
+  $("analysisBody").innerHTML = `
+    ${tabsHtml}
     <div class="an-section">
       <h4>1. Peta Jumlah Jurusan Pesaing per Jabatan (Klik untuk Filter)</h4>
       <p class="an-desc">Semakin sedikit jumlah prodi yang bisa melamar pada suatu jabatan, semakin sempit kolam pesaingnya. Klik salah satu baris di bawah untuk langsung memfilter daftar formasi.</p>
@@ -1079,10 +1252,33 @@ function openAnalysisModal() {
       <strong>Catatan Metodologi:</strong> Indikator persaingan dihitung secara objektif dari <strong>jumlah prodi eligible</strong> dibagi <strong>jumlah kuota kursi</strong> pada data resmi SSCASN. Analisis ini menggambarkan <em>tingkat kompetisi struktural</em>, bukan jumlah pendaftar real-time. Faktor lain seperti lokasi favorit (Jakarta/Pulau Jawa vs luar Jawa), formasi khusus (Putra/Putri Papua, Lulusan Terbaik, Disabilitas), dan linieritas prodi juga sangat memengaruhi peluang lolos.
     </div>
   `;
+}
 
-  $("analysisBody").innerHTML = html;
+function openAnalysisModal() {
+  renderAnalysisBody();
   $("analysisModal").hidden = false;
   document.body.style.overflow = "hidden";
+}
+
+function openFeedbackModal(prefillItem = null) {
+  const form = $("feedbackForm");
+  const statusEl = $("fbStatus");
+  statusEl.hidden = true;
+  statusEl.className = "fb-status";
+  if (prefillItem) {
+    const off = getOffice(prefillItem);
+    $("fbKategori").value = "Koreksi Data / Alamat Kantor";
+    $("fbFormasi").value = `${prefillItem.jab} — ${prefillItem.ins} — ${off.knt} (${off.kot}, ${off.prv})`;
+  } else if (form) {
+    $("fbFormasi").value = "";
+  }
+  $("feedbackModal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeFeedbackModal() {
+  $("feedbackModal").hidden = true;
+  document.body.style.overflow = "";
 }
 
 function closeAnalysisModal() {
@@ -1139,6 +1335,47 @@ function bindEvents() {
     dlBtn.setAttribute("aria-expanded", "false");
   });
 
+  // Theme toggle
+  $("btnThemeToggle").addEventListener("click", toggleTheme);
+
+  // Feedback modal (Netlify Forms AJAX submission)
+  $("btnFeedbackTop").addEventListener("click", () => openFeedbackModal(null));
+  $("btnFeedbackFooter").addEventListener("click", () => openFeedbackModal(null));
+  $("feedbackClose").addEventListener("click", closeFeedbackModal);
+  $("feedbackBackdrop").addEventListener("click", closeFeedbackModal);
+  $("fbCancelBtn").addEventListener("click", closeFeedbackModal);
+  $("feedbackForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const submitBtn = $("fbSubmitBtn");
+    const statusEl = $("fbStatus");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Mengirim...";
+    statusEl.hidden = true;
+
+    try {
+      const body = new URLSearchParams(new FormData(form)).toString();
+      const res = await fetch("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      form.reset();
+      statusEl.textContent = "Terima kasih! Masukan Anda berhasil dikirim ke pengelola (ilhamsugoi).";
+      statusEl.className = "fb-status success";
+      statusEl.hidden = false;
+      showToast("Masukan berhasil dikirim!");
+    } catch {
+      statusEl.textContent = "Gagal mengirim masukan. Periksa koneksi internet Anda lalu coba lagi.";
+      statusEl.className = "fb-status error";
+      statusEl.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Kirim Masukan";
+    }
+  });
+
   // Guide modal
   $("btnGuide").addEventListener("click", openGuideModal);
   $("guideClose").addEventListener("click", closeGuideModal);
@@ -1154,6 +1391,45 @@ function bindEvents() {
   $("analysisClose").addEventListener("click", closeAnalysisModal);
   $("analysisBackdrop").addEventListener("click", closeAnalysisModal);
   $("analysisBody").addEventListener("click", (e) => {
+    const tabBtn = e.target.closest("[data-an-tab]");
+    if (tabBtn) {
+      state.analysisTab = tabBtn.dataset.anTab;
+      renderAnalysisBody();
+      return;
+    }
+
+    const sortBtn = e.target.closest("[data-prov-sort]");
+    if (sortBtn) {
+      state.provSort = sortBtn.dataset.provSort;
+      renderAnalysisBody();
+      return;
+    }
+
+    const provRow = e.target.closest("[data-an-prov]");
+    if (provRow) {
+      const prv = provRow.dataset.anProv;
+      closeAnalysisModal();
+      state.cat = "all_cpns";
+      state.query = "";
+      state.provinsi = prv;
+      state.kelompok = "";
+      state.instansi = "";
+      state.jabatan = "";
+      state.jenis = "";
+      state.eselon = "";
+      $("searchInput").value = "";
+      $("clearSearchBtn").hidden = true;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        const active = b.dataset.cat === "all_cpns";
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      syncDropdownOptions();
+      applyFilters({ resetPage: true });
+      showToast(`Difilter ke Provinsi ${prv}`);
+      return;
+    }
+
     const openBtn = e.target.closest("[data-an-open-id]");
     if (openBtn) {
       const id = openBtn.dataset.anOpenId;
@@ -1341,6 +1617,7 @@ function bindEvents() {
     const card = e.target.closest(".f-card");
     if (card) {
       state.selectedId = card.dataset.id;
+      syncUrlWithSelected(state.selectedId);
       renderList();
       renderDetail({ openMobile: true });
     }
@@ -1352,6 +1629,7 @@ function bindEvents() {
       if (card && !e.target.closest("button")) {
         e.preventDefault();
         state.selectedId = card.dataset.id;
+        syncUrlWithSelected(state.selectedId);
         renderList();
         renderDetail({ openMobile: true });
       }
@@ -1360,6 +1638,13 @@ function bindEvents() {
 
   // Detail actions (both desktop & mobile)
   const handleDetailClick = (e) => {
+    const reportBtn = e.target.closest("[data-report-id]");
+    if (reportBtn) {
+      const it = state.items.find((x) => x.id === reportBtn.dataset.reportId) || null;
+      closeMobileSheet();
+      openFeedbackModal(it);
+      return;
+    }
     const saveBtn = e.target.closest("[data-detail-save]");
     if (saveBtn) {
       toggleSave(saveBtn.dataset.detailSave);
@@ -1386,6 +1671,21 @@ function bindEvents() {
 
   $("detailContainer").addEventListener("click", handleDetailClick);
   $("mobileDetailContainer").addEventListener("click", handleDetailClick);
+
+  const handleDocChange = (e) => {
+    const chk = e.target.closest("[data-doc-key]");
+    if (!chk) return;
+    const key = chk.dataset.docKey;
+    if (chk.checked) {
+      state.checkedDocs.add(key);
+    } else {
+      state.checkedDocs.delete(key);
+    }
+    persistCheckedDocs();
+    renderDetail();
+  };
+  $("detailContainer").addEventListener("change", handleDocChange);
+  $("mobileDetailContainer").addEventListener("change", handleDocChange);
 
   // Mobile sheet close
   $("mobileSheetClose").addEventListener("click", closeMobileSheet);
@@ -1424,6 +1724,7 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (!$("feedbackModal").hidden) closeFeedbackModal();
       if (!$("guideModal").hidden) closeGuideModal();
       if (!$("analysisModal").hidden) closeAnalysisModal();
       if (!$("compareModal").hidden) closeCompareModal();
@@ -1432,8 +1733,36 @@ function bindEvents() {
   });
 }
 
+function handleDeepLinkIfPresent() {
+  const id = new URLSearchParams(window.location.search).get("id");
+  if (!id) return false;
+  const target = state.items.find((x) => x.id === id);
+  if (!target) return false;
+
+  const targetCat = target.cat === "pppk" ? "pppk" : "all_cpns";
+  state.cat = targetCat;
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    const active = b.dataset.cat === targetCat;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  syncDropdownOptions();
+  state.selectedId = target.id;
+  applyFilters({ resetPage: true });
+
+  const idx = state.filtered.findIndex((x) => x.id === target.id);
+  if (idx >= 0) {
+    state.page = Math.floor(idx / state.pageSize) + 1;
+    renderList();
+  }
+  renderDetail({ openMobile: true });
+  return true;
+}
+
 async function init() {
+  initTheme();
   loadSaved();
+  loadCheckedDocs();
   bindEvents();
   try {
     const res = await fetch("./data/formasi.json");
@@ -1453,7 +1782,10 @@ async function init() {
     renderStatsHeader();
     syncDropdownOptions();
     applyFilters({ resetPage: true });
-    maybeShowFirstVisitGuide();
+    const openedDeepLink = handleDeepLinkIfPresent();
+    if (!openedDeepLink) {
+      maybeShowFirstVisitGuide();
+    }
   } catch (err) {
     $("statusSummary").textContent = "Gagal memuat data formasi.";
     $("formasiList").innerHTML = `

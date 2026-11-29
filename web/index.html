@@ -49,9 +49,17 @@
         </span>
       </a>
       <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm icon-only-btn" id="btnThemeToggle" title="Ganti tema Terang / Gelap" aria-label="Ganti tema Terang atau Gelap">
+          <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" hidden><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
         <button type="button" class="btn btn-ghost btn-sm" id="btnGuide" title="Buka panduan penggunaan">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          Panduan
+          <span class="hide-xs">Panduan</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnFeedbackTop" title="Kirim kritik, saran, atau laporkan kesalahan data">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="hide-xs">Saran</span>
         </button>
         <div class="download-menu">
           <button type="button" class="btn btn-outline btn-sm" id="btnDownloadToggle" aria-expanded="false">
@@ -376,6 +384,69 @@
     </div>
   </div>
 
+  <!-- Feedback / Report Modal (Netlify Forms) -->
+  <div class="modal" id="feedbackModal" hidden role="dialog" aria-modal="true" aria-label="Kritik, saran, dan laporan kesalahan data">
+    <div class="modal-backdrop" id="feedbackBackdrop"></div>
+    <div class="modal-box modal-box-guide">
+      <div class="modal-header">
+        <div>
+          <h3>Kritik, Saran &amp; Lapor Kesalahan Data</h3>
+          <p>Menemukan alamat kantor kurang tepat, info linieritas baru, atau punya ide fitur? Kirim langsung ke pengelola (ilhamsugoi).</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="icon-close" id="feedbackClose" aria-label="Tutup form masukan">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <form id="feedbackForm" name="masukan-formasi" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="fb-form">
+          <input type="hidden" name="form-name" value="masukan-formasi" />
+          <input type="hidden" name="subject" value="[CPNS Ilmu Tanah] Masukan baru (%{submissionId})" />
+          <p class="sr-only">
+            <label>Jangan isi kolom ini: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+          </p>
+
+          <div class="fb-grid">
+            <div class="fb-field">
+              <label for="fbNama">Nama / Kampus (opsional)</label>
+              <input id="fbNama" type="text" name="nama" placeholder="Mis. Budi - Ilmu Tanah UGM" maxlength="100" />
+            </div>
+            <div class="fb-field">
+              <label for="fbKategori">Jenis Masukan</label>
+              <select id="fbKategori" name="kategori" required>
+                <option value="Koreksi Data / Alamat Kantor">Koreksi Data / Alamat Kantor</option>
+                <option value="Saran Fitur Baru">Saran Fitur Baru</option>
+                <option value="Info Linieritas / Instansi Baru">Info Linieritas / Instansi Baru</option>
+                <option value="Kritik & Saran Umum">Kritik &amp; Saran Umum</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="fb-field">
+            <label for="fbFormasi">Formasi Terkait (opsional)</label>
+            <input id="fbFormasi" type="text" name="formasi_terkait" placeholder="Otomatis terisi jika klik 'Laporkan data ini' dari detail formasi" maxlength="220" />
+          </div>
+
+          <div class="fb-field">
+            <label for="fbEmail">Email (opsional — jika ingin dibalas)</label>
+            <input id="fbEmail" type="email" name="email" placeholder="nama@email.com" maxlength="120" />
+          </div>
+
+          <div class="fb-field">
+            <label for="fbPesan">Detail Laporan / Saran *</label>
+            <textarea id="fbPesan" name="pesan" rows="4" required placeholder="Tuliskan koreksi alamat, detail kesalahan, atau saran fitur di sini..."></textarea>
+          </div>
+
+          <div class="fb-status" id="fbStatus" hidden></div>
+
+          <div class="fb-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="fbCancelBtn">Batal</button>
+            <button type="submit" class="btn btn-primary btn-sm" id="fbSubmitBtn">Kirim Masukan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Compare Modal -->
   <div class="modal" id="compareModal" hidden role="dialog" aria-modal="true" aria-label="Bandingkan formasi tersimpan">
     <div class="modal-backdrop" id="compareBackdrop"></div>
@@ -411,6 +482,7 @@
         <span>Disusun oleh <strong class="credit-author">ilhamsugoi</strong></span>
         <span>Terakhir diperbarui: <strong id="footerUpdated">-</strong></span>
         <span>Total dataset portal: <strong id="footerPortalCount">-</strong> formasi</span>
+        <button type="button" class="footer-link-btn" id="btnFeedbackFooter">Ada kesalahan data atau saran? Kirim masukan →</button>
       </div>
     </div>
   </footer>
