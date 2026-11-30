@@ -1161,6 +1161,15 @@ def resolve_office_info(instansi: str | None, lokasi_formasi: str | None) -> dic
     parts = [p.strip() for p in lok.split("|") if p.strip()]
     lok_lower = lok.lower()
 
+    if ins.lower() == "kementerian pertanian":
+        from kementan_addresses import resolve_kementan_office
+
+        unit_name = parts[-1] if parts else ""
+        induk_name = parts[1] if len(parts) >= 2 else ""
+        info = resolve_kementan_office(unit_name, induk_name)
+        if info.get("alamat"):
+            return {**info, "sub_note": ""}
+
     if ins.lower() == "badan gizi nasional":
         return {**BADAN_GIZI_NASIONAL, "sub_note": ""}
 
@@ -1188,6 +1197,16 @@ def resolve_office_info(instansi: str | None, lokasi_formasi: str | None) -> dic
             else:
                 info["sub_note"] = ""
             return info
+
+    # Check Bogor Pusdiklat SDM Kemenhut (Gunung Batu)
+    if ins.lower() == "kementerian kehutanan" and "pusat pendidikan dan pelatihan sumber daya manusia" in lok_lower:
+        return {
+            "kantor": "Pusat Pendidikan dan Pelatihan SDM Kementerian Kehutanan (Gunung Batu)",
+            "alamat": "Jl. Mayjen Ishak Juarsa No. 141, Gunungbatu, Kec. Bogor Barat, Kota Bogor, Jawa Barat 16118",
+            "kota": "Kota Bogor",
+            "prov": "Jawa Barat",
+            "sub_note": "",
+        }
 
     # Check Bogor Pusat Pengembangan (Kampus Gunung Batu)
     if any(kw in lok_lower for kw in BOGOR_PUSAT_KEYWORDS):

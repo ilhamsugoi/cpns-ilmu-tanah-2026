@@ -1,13 +1,14 @@
 """
 Generate a compact, deduplicated JSON dataset for the static web app
-from spf.json, including Fungsional/Pelaksana classification and verified
-office addresses + provinces, and sync downloadable Excel/CSV files into web/downloads/.
+from spf.json, including S-1 Ilmu Tanah, Sumber Daya Lahan, Pertanian,
+S-2 Ilmu Tanah & Pertanian, Bonus PPPK, Fungsional/Pelaksana classification,
+and 100% verified office addresses + provinces.
 """
 
 from __future__ import annotations
 
 import json
-import shutil
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -28,7 +29,60 @@ BASE_DIR = Path(__file__).resolve().parent
 INPUT_JSON = BASE_DIR / "spf.json"
 WEB_DIR = BASE_DIR / "web"
 OUT_JSON = WEB_DIR / "data" / "formasi.json"
-DOWNLOADS_DIR = WEB_DIR / "downloads"
+
+S2_EXACT_MAJORS = {"S-2 ILMU TANAH"}
+S2_SDL_MAJORS = {
+    "S-2 SAINS TANAH",
+    "S-2 MANAJEMEN SUMBER DAYA LAHAN",
+    "S-2 MANAJEMEN SUMBER DAYA LAHAN KERING",
+    "S-2 PENGELOLAAN SUMBER DAYA LAHAN",
+}
+S2_PERTANIAN_MAJORS = {
+    "S-2 PERTANIAN",
+    "S-2 ILMU PERTANIAN",
+    "S-2 SAINS PERTANIAN",
+    "S-2 ILMU ATAU SAINS PERTANIAN",
+}
+
+LOWER_WORDS = {"dan", "di", "ke", "dari", "untuk", "pada", "yang", "atau", "serta", "dalam", "dengan"}
+UPPER_WORDS = {
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+    "APBN", "ASN", "BPPSDMP", "BRMP", "BPLIP", "BPMPT", "BBSDLP", "BSIP",
+    "BPDAS", "BKSDA", "BBKSDA", "BPHL", "BPKH", "BPSILHK", "BBPMKP", "BBPKH",
+    "DKI", "DIY", "NTB", "NTT", "PSP", "PPVTPP", "LIP", "TP", "S-1", "S-2", "D-IV",
+    "CPNS", "PPPK", "UPT", "SDM", "RI",
+}
+
+
+def normalize_caps(text: str) -> str:
+    """Convert ALL-CAPS government unit/job strings into clean Indonesian Title Case."""
+    s = " ".join((text or "").strip().split())
+    if not s:
+        return ""
+    letters = [ch for ch in s if ch.isalpha()]
+    if not letters:
+        return s
+    upper_ratio = sum(1 for ch in letters if ch.isupper()) / len(letters)
+    if upper_ratio < 0.85:
+        return s
+
+    words = s.split(" ")
+    out: list[str] = []
+    for idx, w in enumerate(words):
+        if "/" in w:
+            out.append("/".join(normalize_caps(part) for part in w.split("/")))
+            continue
+        clean = re.sub(r"^[^\w]+|[^\w]+$", "", w)
+        if clean.upper() in UPPER_WORDS:
+            out.append(w.upper())
+        elif idx > 0 and clean.lower() in LOWER_WORDS:
+            out.append(w.lower())
+        elif "-" in w:
+            parts = w.split("-")
+            out.append("-".join(p.upper() if p.upper() in UPPER_WORDS else p.capitalize() for p in parts))
+        else:
+            out.append(w.capitalize())
+    return " ".join(out)
 
 
 def build_req_list(row: dict[str, Any]) -> list[dict[str, Any]]:
@@ -110,6 +164,10 @@ def main() -> None:
         matched_pertanian = sorted(pend_set & PERTANIAN_MAJORS)
         matched_all = sorted(pend_set & ALL_MAJOR_S1)
 
+        matched_s2_exact = sorted(pend_set & S2_EXACT_MAJORS)
+        matched_s2_sdl = sorted(pend_set & S2_SDL_MAJORS)
+        matched_s2_pert = sorted(pend_set & S2_PERTANIAN_MAJORS)
+
         if is_cpns and matched_exact:
             cat = "ilmu_tanah"
             matched = matched_exact + matched_related + matched_pertanian
@@ -119,6 +177,9 @@ def main() -> None:
         elif is_cpns and matched_pertanian:
             cat = "pertanian"
             matched = matched_pertanian
+        elif is_cpns and (matched_s2_exact or matched_s2_sdl or matched_s2_pert):
+            cat = "s2"
+            matched = matched_s2_exact + matched_s2_sdl + matched_s2_pert
         elif matched_all:
             cat = "pppk"
             matched = matched_all
@@ -127,7 +188,11 @@ def main() -> None:
 
         instansi = row.get("instansi") or ""
         lokasi = row.get("lokasi_formasi") or ""
-        unit_induk, unit = split_lokasi(lokasi, instansi)
+        unit_induk_raw, unit_raw = split_lokasi(lokasi, instansi)
+        unit_induk = normalize_caps(unit_induk_raw)
+        unit = normalize_caps(unit_raw)
+        jab = normalize_caps(row.get("nama_jabatan") or "")
+
         office = resolve_office_info(instansi, lokasi)
         office_idx = office_pool.intern(
             {
@@ -151,7 +216,7 @@ def main() -> None:
                 "ins": instansi,
                 "kd": row.get("jabatan_kode") or "",
                 "kj": classify_jabatan(row.get("jabatan_kode")),
-                "jab": row.get("nama_jabatan") or "",
+                "jab": jab,
                 "jf": row.get("jenis_formasi") or "",
                 "q": to_int_or_none(row.get("jumlah")) or 0,
                 "e1": unit_induk,
@@ -170,7 +235,7 @@ def main() -> None:
             }
         )
 
-    cat_order = {"ilmu_tanah": 1, "sdl": 2, "pertanian": 3, "pppk": 4}
+    cat_order = {"ilmu_tanah": 1, "sdl": 2, "pertanian": 3, "s2": 4, "pppk": 5}
     records.sort(
         key=lambda r: (
             cat_order.get(r["cat"], 9),
@@ -180,6 +245,11 @@ def main() -> None:
             r["lok"],
         )
     )
+
+    # Verify 100% office address coverage
+    bad_offices = [o for o in office_pool.items if o["prv"] in ("", "-") or "lihat pengumuman" in o["alm"].lower()]
+    if bad_offices:
+        raise RuntimeError(f"Unmapped office addresses detected: {bad_offices[:5]}")
 
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     bundle = {
@@ -191,12 +261,14 @@ def main() -> None:
                 "ilmu_tanah": sum(1 for r in records if r["cat"] == "ilmu_tanah"),
                 "sdl": sum(1 for r in records if r["cat"] == "sdl"),
                 "pertanian": sum(1 for r in records if r["cat"] == "pertanian"),
+                "s2": sum(1 for r in records if r["cat"] == "s2"),
                 "pppk": sum(1 for r in records if r["cat"] == "pppk"),
             },
             "quotas": {
                 "ilmu_tanah": sum(r["q"] for r in records if r["cat"] == "ilmu_tanah"),
                 "sdl": sum(r["q"] for r in records if r["cat"] == "sdl"),
                 "pertanian": sum(r["q"] for r in records if r["cat"] == "pertanian"),
+                "s2": sum(r["q"] for r in records if r["cat"] == "s2"),
                 "pppk": sum(r["q"] for r in records if r["cat"] == "pppk"),
             },
         },
@@ -212,22 +284,11 @@ def main() -> None:
     with OUT_JSON.open("w", encoding="utf-8") as f:
         json.dump(bundle, f, ensure_ascii=False, separators=(",", ":"))
 
-    # Copy Excel & CSV files into web/downloads for direct user download
-    DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    for fname in [
-        "formasi_cpns_s1_ilmu_tanah_sdl_pertanian_2026.xlsx",
-        "formasi_cpns_s1_ilmu_tanah_sdl_pertanian_2026.csv",
-        "formasi_cpns_s1_ilmu_tanah_2026.csv",
-    ]:
-        src = BASE_DIR / fname
-        if src.exists():
-            shutil.copy2(src, DOWNLOADS_DIR / fname)
-
     size_kb = OUT_JSON.stat().st_size / 1024
     print(f"Generated {OUT_JSON} ({size_kb:.1f} KB)")
     print(
-        f"Records: {len(records)} | offices: {len(office_pool.items)} | "
-        f"edu: {len(edu_pool.items)} | desc: {len(desc_pool.items)} | req: {len(req_pool.items)}"
+        f"Records: {len(records)} | counts={bundle['meta']['counts']} | "
+        f"offices: {len(office_pool.items)} (100% verified)"
     )
 
 

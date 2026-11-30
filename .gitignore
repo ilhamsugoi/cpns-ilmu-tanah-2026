@@ -2,5 +2,7 @@
 __pycache__/
 *.pyc
 /spf.json
+/kementan_2026_s1.json
+/kementan_2026_s2.json
 /*.xlsx
 /*.csv

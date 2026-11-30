@@ -2346,3 +2346,82 @@ html[data-theme="dark"] .skeleton-card {
     grid-template-columns: 1fr;
   }
 }
+
+/* Teal accent for S-2 tab, badge & detail banner */
+.dot-teal {
+  background: #0d9488;
+}
+
+.badge-teal {
+  background: #ccfbf1;
+  color: #115e59;
+  border: 1px solid #5eead4;
+}
+
+.banner.teal {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: #115e59;
+}
+
+html[data-theme="dark"] .badge-teal {
+  background: rgba(20, 184, 166, 0.16);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.35);
+}
+
+html[data-theme="dark"] .banner.teal {
+  background: rgba(20, 184, 166, 0.12);
+  border-color: rgba(45, 212, 191, 0.3);
+  color: #99f6e4;
+}
+
+/* Very-low competition tier (<= 5 jurusan / kursi) */
+.comp-very_low {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #34d399;
+}
+
+.meter-very_low {
+  background: #059669;
+}
+
+html[data-theme="dark"] .comp-very_low {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+/* Client-side download dropdown buttons */
+.download-dropdown .dl-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.download-dropdown .dl-item:hover {
+  background: var(--primary-soft);
+}
+
+.download-dropdown .dl-item strong {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.download-dropdown .dl-item span {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}

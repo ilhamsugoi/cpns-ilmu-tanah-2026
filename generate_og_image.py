@@ -119,18 +119,28 @@ def main() -> None:
     draw.text((pad_x, 148), "Info Formasi CPNS", font=f_title, fill=(255, 255, 255, 255))
     draw.text((pad_x, 222), "Ilmu Tanah 2026", font=f_title, fill=(134, 239, 172, 255))
 
+    # Load live counts from web/data/formasi.json
+    import json
+    data_path = Path(__file__).resolve().parent / "web" / "data" / "formasi.json"
+    meta = json.loads(data_path.read_text(encoding="utf-8"))["meta"]
+    c = meta["counts"]
+    q = meta["quotas"]
+    fmt = lambda n: f"{int(n):,}".replace(",", ".")
+    s1_cpns_cnt = c["ilmu_tanah"] + c["sdl"] + c["pertanian"]
+    s1_cpns_q = q["ilmu_tanah"] + q["sdl"] + q["pertanian"]
+
     # Subtitle
     draw.text(
         (pad_x, 310),
-        "S-1 Ilmu Tanah  •  Sumber Daya Lahan  •  Pertanian  •  Bonus PPPK",
+        "S-1 Ilmu Tanah  •  Sumber Daya Lahan  •  Pertanian  •  S-2  •  PPPK",
         font=f_sub,
         fill=(226, 244, 235, 235),
     )
 
     # 3 KPI Cards
     cards = [
-        ("644", "Formasi S-1 Ilmu Tanah", "1.137 kuota eksplisit", (74, 222, 128, 255)),
-        ("1.082", "Total Formasi CPNS", "22.285 total kuota kursi", (251, 191, 36, 255)),
+        (fmt(c["ilmu_tanah"]), "Formasi S-1 Ilmu Tanah", f"{fmt(q['ilmu_tanah'])} kuota (Kemenhut & Kementan)", (74, 222, 128, 255)),
+        (fmt(s1_cpns_cnt), "Total Formasi CPNS S-1", f"{fmt(s1_cpns_q)} kuota + {fmt(c.get('s2', 0))} S-2", (251, 191, 36, 255)),
         ("37+", "Provinsi & Alamat Kantor", "Analisis Persaingan + Excel", (147, 197, 253, 255)),
     ]
     card_y = 374

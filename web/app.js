@@ -1,4 +1,8 @@
-import { downloadFilteredCsv, downloadFilteredXlsx } from "./xlsx-export.js";
+import {
+  downloadFilteredCsv,
+  downloadFilteredXlsx,
+  downloadMultiSheetXlsx,
+} from "./xlsx-export.js";
 
 const STORAGE_KEY = "cpns_ilmu_tanah_saved_v1";
 const GUIDE_SEEN_KEY = "cpns_ilmu_tanah_guide_seen_v1";
@@ -30,6 +34,14 @@ const CAT_META = {
     bannerClass: "blue",
     bannerText:
       "Formasi ini mencantumkan S-1 Ilmu Pertanian / S-1 Pertanian. Pastikan cek pengumuman resmi instansi apakah prodi S-1 Ilmu Tanah diakui linier untuk formasi ini.",
+  },
+  s2: {
+    label: "S-2 Ilmu Tanah & Pertanian",
+    shortLabel: "Jenjang S-2 • Magister",
+    badgeClass: "badge-teal",
+    bannerClass: "teal",
+    bannerText:
+      "Formasi khusus lulusan S-2 (Magister) Ilmu Tanah, Sumber Daya Lahan Kering, atau S-2 Pertanian / Sains Pertanian. Cek daftar kualifikasi cocok di bawah untuk melihat apakah S-2 Ilmu Tanah tercantum eksplisit.",
   },
   pppk: {
     label: "PPPK • S-1 Semua Jurusan",
@@ -117,18 +129,22 @@ function computeCompetition(it) {
     level = "very_high";
     label = "Sangat Ketat (Semua Jurusan)";
     meterPct = 96;
+  } else if (ratio <= 5) {
+    level = "very_low";
+    label = "Sangat Longgar (Peluang Tinggi)";
+    meterPct = Math.max(10, Math.min(22, Math.round((ratio / 5) * 22)));
   } else if (ratio <= 15) {
     level = "low";
     label = "Relatif Longgar";
-    meterPct = Math.max(16, Math.min(34, Math.round((ratio / 15) * 34)));
+    meterPct = 24 + Math.round(((ratio - 5) / 10) * 14);
   } else if (ratio <= 50) {
     level = "medium";
     label = "Menengah";
-    meterPct = 36 + Math.round(((ratio - 15) / 35) * 26);
+    meterPct = 40 + Math.round(((ratio - 15) / 35) * 24);
   } else if (ratio <= 120) {
     level = "high";
     label = "Ketat";
-    meterPct = 64 + Math.round(((ratio - 50) / 70) * 22);
+    meterPct = 66 + Math.round(((ratio - 50) / 70) * 20);
   } else {
     level = "very_high";
     label = "Sangat Ketat";
@@ -328,7 +344,7 @@ function showToast(msg) {
 
 function getCategoryPool() {
   if (state.cat === "all_cpns") {
-    return state.items.filter((it) => it.cat !== "pppk");
+    return state.items.filter((it) => it.cat !== "pppk" && it.cat !== "s2");
   }
   if (state.cat === "saved") {
     return state.items.filter((it) => state.savedIds.has(it.id));
@@ -434,11 +450,14 @@ function applyFilters({ resetPage = true } = {}) {
   });
 
   if (state.sort === "default") {
-    const catRank = { ilmu_tanah: 1, sdl: 2, pertanian: 3, pppk: 4 };
+    const catRank = { ilmu_tanah: 1, sdl: 2, pertanian: 3, s2: 4, pppk: 5 };
     const jfRank = (jf) => ((jf || "").toUpperCase() === "UMUM" ? 0 : 1);
+    const s2ExactRank = (it) =>
+      it.cat === "s2" ? (it.m.some((m) => m.includes("ILMU TANAH")) ? 0 : 1) : 0;
     res = [...res].sort(
       (a, b) =>
         (catRank[a.cat] || 9) - (catRank[b.cat] || 9) ||
+        s2ExactRank(a) - s2ExactRank(b) ||
         jfRank(a.jf) - jfRank(b.jf) ||
         a._comp.ratio - b._comp.ratio ||
         b.q - a.q ||
@@ -520,7 +539,12 @@ function renderStatsHeader() {
   $("cntTanah").textContent = fmtNum(c.ilmu_tanah);
   $("cntSdl").textContent = fmtNum(c.sdl);
   $("cntPertanian").textContent = fmtNum(c.pertanian);
+  $("cntS2").textContent = fmtNum(c.s2 || 0);
   $("cntPppk").textContent = fmtNum(c.pppk);
+
+  if ($("dlCntExact")) $("dlCntExact").textContent = fmtNum(c.ilmu_tanah);
+  if ($("dlCntAllCpns")) $("dlCntAllCpns").textContent = fmtNum(cpnsCount);
+  if ($("dlCntS2")) $("dlCntS2").textContent = fmtNum(c.s2 || 0);
   updateSavedBadges();
 }
 
@@ -915,7 +939,7 @@ async function copyShareText(id) {
   }
 }
 
-function buildFilteredExportPayload() {
+function buildExportRows(itemsList) {
   const headers = [
     "No",
     "Kategori_Linieritas",
@@ -950,7 +974,7 @@ function buildFilteredExportPayload() {
     6, 26, 32, 15, 24, 14, 20, 34, 20, 14, 20, 22, 22, 34, 40, 32, 46, 20, 20, 48, 10, 10, 15, 15, 48, 42, 50,
   ];
 
-  const rows = state.filtered.map((it, idx) => {
+  const rows = itemsList.map((it, idx) => {
     const off = getOffice(it);
     const comp = it._comp;
     const eduAll = state.pools.edu[it.ei] || [];
@@ -990,6 +1014,21 @@ function buildFilteredExportPayload() {
     ];
   });
 
+  return { headers, rows, colWidths };
+}
+
+function trackEvent(name, params = {}) {
+  try {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", name, params);
+    }
+  } catch {
+    // ignore analytics errors
+  }
+}
+
+function buildFilteredExportPayload() {
+  const { headers, rows, colWidths } = buildExportRows(state.filtered);
   const slugParts = ["formasi_cpns_tanah"];
   if (state.cat !== "all_cpns") slugParts.push(state.cat);
   if (state.provinsi) slugParts.push(state.provinsi.toLowerCase().replace(/[^a-z0-9]+/g, "_"));
@@ -1014,6 +1053,47 @@ function handleExport(format) {
     downloadFilteredCsv(`${baseName}.csv`, headers, rows);
     showToast(`Berhasil mengunduh ${fmtNum(rows.length)} formasi terfilter (.csv)`);
   }
+  trackEvent("download_filtered", { format, rows: rows.length, cat: state.cat });
+}
+
+function handlePresetDownload(preset) {
+  const exactItems = state.items.filter((x) => x.cat === "ilmu_tanah");
+  const sdlItems = state.items.filter((x) => x.cat === "sdl");
+  const pertItems = state.items.filter((x) => x.cat === "pertanian");
+  const allS1Cpns = [...exactItems, ...sdlItems, ...pertItems];
+  const s2Items = state.items.filter((x) => x.cat === "s2");
+  const pppkItems = state.items.filter((x) => x.cat === "pppk");
+
+  if (preset === "full_xlsx") {
+    const sExact = buildExportRows(exactItems);
+    const sSdl = buildExportRows(sdlItems);
+    const sPert = buildExportRows(pertItems);
+    const sAll = buildExportRows(allS1Cpns);
+    const sS2 = buildExportRows(s2Items);
+    const sPppk = buildExportRows(pppkItems);
+    downloadMultiSheetXlsx("formasi_cpns_ilmu_tanah_lengkap_2026.xlsx", [
+      { name: "S1_Ilmu_Tanah", ...sExact },
+      { name: "Sumber_Daya_Lahan", ...sSdl },
+      { name: "Pertanian_Terkait", ...sPert },
+      { name: "Gabungan_CPNS_S1", ...sAll },
+      { name: "S2_Ilmu_Tanah_Pertanian", ...sS2 },
+      { name: "Bonus_PPPK", ...sPppk },
+    ]);
+    showToast(`Excel lengkap 6 sheet (${fmtNum(state.items.length)} formasi) berhasil dibuat!`);
+  } else if (preset === "exact_csv") {
+    const { headers, rows } = buildExportRows(exactItems);
+    downloadFilteredCsv("formasi_cpns_s1_ilmu_tanah_2026.csv", headers, rows);
+    showToast(`CSV S-1 Ilmu Tanah (${fmtNum(rows.length)} formasi) berhasil diunduh!`);
+  } else if (preset === "combined_csv") {
+    const { headers, rows } = buildExportRows(allS1Cpns);
+    downloadFilteredCsv("formasi_cpns_s1_ilmu_tanah_sdl_pertanian_2026.csv", headers, rows);
+    showToast(`CSV Gabungan CPNS S-1 (${fmtNum(rows.length)} formasi) berhasil diunduh!`);
+  } else if (preset === "s2_xlsx") {
+    const { headers, rows, colWidths } = buildExportRows(s2Items);
+    downloadFilteredXlsx("formasi_cpns_s2_ilmu_tanah_pertanian_2026.xlsx", "S2_Ilmu_Tanah_Pertanian", headers, rows, colWidths);
+    showToast(`Excel Khusus S-2 (${fmtNum(rows.length)} formasi) berhasil diunduh!`);
+  }
+  trackEvent("download_preset", { preset });
 }
 
 function openCompareModal() {
@@ -1105,7 +1185,7 @@ function renderAnalysisBody() {
   if (state.analysisTab === "provinsi") {
     const pmap = new Map();
     for (const it of state.items) {
-      if (it.cat === "pppk") continue;
+      if (it.cat === "pppk" || it.cat === "s2") continue;
       const prv = getOffice(it).prv || "Lainnya";
       let e = pmap.get(prv);
       if (!e) {
@@ -1200,6 +1280,7 @@ function renderAnalysisBody() {
     if (s.isAllMajor || s.eduCount >= 100) return "meter-very_high";
     if (s.eduCount >= 65) return "meter-high";
     if (s.eduCount >= 40) return "meter-medium";
+    if (s.eduCount <= 15) return "meter-very_low";
     return "meter-low";
   };
 
@@ -1329,10 +1410,13 @@ function syncChipsHighlight() {
   document.querySelectorAll(".chip[data-q]").forEach((btn) => {
     btn.classList.toggle("active", cur === btn.dataset.q.toLowerCase());
   });
+  document.querySelectorAll(".chip[data-instansi]").forEach((btn) => {
+    btn.classList.toggle("active", state.instansi === btn.dataset.instansi);
+  });
 }
 
 function bindEvents() {
-  // Download dropdown
+  // Download dropdown (100% client-side generation — 0 KB server bandwidth)
   const dlBtn = $("btnDownloadToggle");
   const dlMenu = $("downloadDropdown");
   dlBtn.addEventListener("click", (e) => {
@@ -1340,6 +1424,13 @@ function bindEvents() {
     const isHidden = dlMenu.hidden;
     dlMenu.hidden = !isHidden;
     dlBtn.setAttribute("aria-expanded", String(isHidden));
+  });
+  dlMenu.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-dl]");
+    if (!item) return;
+    dlMenu.hidden = true;
+    dlBtn.setAttribute("aria-expanded", "false");
+    handlePresetDownload(item.dataset.dl);
   });
   document.addEventListener("click", () => {
     dlMenu.hidden = true;
@@ -1471,7 +1562,12 @@ function bindEvents() {
 
     const row = e.target.closest("[data-an-jab]");
     if (row) {
-      const targetCat = row.dataset.anCat === "pppk" ? "pppk" : "all_cpns";
+      const targetCat =
+        row.dataset.anCat === "pppk"
+          ? "pppk"
+          : row.dataset.anCat === "s2"
+          ? "s2"
+          : "all_cpns";
       const jab = row.dataset.anJab;
       const ins = row.dataset.anIns;
       closeAnalysisModal();
@@ -1551,6 +1647,15 @@ function bindEvents() {
         searchInput.value = val;
         clearBtn.hidden = false;
       }
+      applyFilters({ resetPage: true });
+    });
+  });
+
+  document.querySelectorAll(".chip[data-instansi]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const val = chip.dataset.instansi;
+      state.instansi = state.instansi === val ? "" : val;
+      syncDropdownOptions();
       applyFilters({ resetPage: true });
     });
   });
@@ -1750,7 +1855,8 @@ function handleDeepLinkIfPresent() {
   const target = state.items.find((x) => x.id === id);
   if (!target) return false;
 
-  const targetCat = target.cat === "pppk" ? "pppk" : "all_cpns";
+  const targetCat =
+    target.cat === "pppk" ? "pppk" : target.cat === "s2" ? "s2" : "all_cpns";
   state.cat = targetCat;
   document.querySelectorAll(".tab-btn").forEach((b) => {
     const active = b.dataset.cat === targetCat;
