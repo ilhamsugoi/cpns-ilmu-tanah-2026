@@ -49,6 +49,7 @@ UPPER_WORDS = {
     "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
     "APBN", "ASN", "BPPSDMP", "BRMP", "BPLIP", "BPMPT", "BBSDLP", "BSIP",
     "BPDAS", "BKSDA", "BBKSDA", "BPHL", "BPKH", "BPSILHK", "BBPMKP", "BBPKH",
+    "BIN", "BPS", "BKKBN", "UIN", "KB",
     "DKI", "DIY", "NTB", "NTT", "PSP", "PPVTPP", "LIP", "TP", "S-1", "S-2", "D-IV",
     "CPNS", "PPPK", "UPT", "SDM", "RI",
 }

@@ -1170,6 +1170,12 @@ def resolve_office_info(instansi: str | None, lokasi_formasi: str | None) -> dic
         if info.get("alamat"):
             return {**info, "sub_note": ""}
 
+    from extra_agency_addresses import resolve_extra_agency_office
+
+    extra_info = resolve_extra_agency_office(ins, lok)
+    if extra_info:
+        return extra_info
+
     if ins.lower() == "badan gizi nasional":
         return {**BADAN_GIZI_NASIONAL, "sub_note": ""}
 

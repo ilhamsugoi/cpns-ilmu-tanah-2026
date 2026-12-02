@@ -1,8 +1,10 @@
-import {
-  downloadFilteredCsv,
-  downloadFilteredXlsx,
-  downloadMultiSheetXlsx,
-} from "./xlsx-export.js";
+let xlsxExporterPromise = null;
+function loadExporter() {
+  if (!xlsxExporterPromise) {
+    xlsxExporterPromise = import("./xlsx-export.js");
+  }
+  return xlsxExporterPromise;
+}
 
 const STORAGE_KEY = "cpns_ilmu_tanah_saved_v1";
 const GUIDE_SEEN_KEY = "cpns_ilmu_tanah_guide_seen_v1";
@@ -1043,8 +1045,9 @@ function buildFilteredExportPayload() {
   };
 }
 
-function handleExport(format) {
+async function handleExport(format) {
   if (state.filtered.length === 0) return;
+  const { downloadFilteredCsv, downloadFilteredXlsx } = await loadExporter();
   const { baseName, headers, rows, colWidths } = buildFilteredExportPayload();
   if (format === "xlsx") {
     downloadFilteredXlsx(`${baseName}.xlsx`, "Formasi_Terfilter", headers, rows, colWidths);
@@ -1056,7 +1059,8 @@ function handleExport(format) {
   trackEvent("download_filtered", { format, rows: rows.length, cat: state.cat });
 }
 
-function handlePresetDownload(preset) {
+async function handlePresetDownload(preset) {
+  const { downloadFilteredCsv, downloadFilteredXlsx, downloadMultiSheetXlsx } = await loadExporter();
   const exactItems = state.items.filter((x) => x.cat === "ilmu_tanah");
   const sdlItems = state.items.filter((x) => x.cat === "sdl");
   const pertItems = state.items.filter((x) => x.cat === "pertanian");

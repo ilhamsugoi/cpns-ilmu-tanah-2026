@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Info Formasi CPNS Ilmu Tanah 2026 — Pencarian Cepat SSCASN</title>
-  <meta name="description" content="Cek 1.146 formasi CPNS S-1 (Ilmu Tanah, Sumber Daya Lahan, Pertanian), 20 formasi S-2 &amp; bonus PPPK 2026 lengkap dengan alamat kantor, analisis persaingan, dan unduh Excel/CSV." />
+  <meta name="description" content="Cek 1.250 formasi CPNS S-1 (Ilmu Tanah, Sumber Daya Lahan, Pertanian), 21 formasi S-2 &amp; bonus PPPK 2026 lengkap dengan alamat kantor, analisis persaingan, dan unduh Excel/CSV." />
   <meta name="theme-color" content="#165B3E" />
   <link rel="canonical" href="https://cpns-ilmu-tanah-2026.netlify.app/" />
   <meta property="og:site_name" content="Info Formasi CPNS Ilmu Tanah 2026" />
@@ -12,17 +12,18 @@
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="id_ID" />
   <meta property="og:title" content="Info Formasi CPNS Ilmu Tanah 2026" />
-  <meta property="og:description" content="676 formasi eksplisit S-1 Ilmu Tanah • 1.146 total CPNS S-1 + 20 S-2 (Kemenhut &amp; Kementan) • Alamat Kantor &amp; Maps • Analisis Persaingan • Unduh Excel/CSV." />
-  <meta property="og:image" content="https://cpns-ilmu-tanah-2026.netlify.app/og-banner.png?v=2" />
-  <meta property="og:image:secure_url" content="https://cpns-ilmu-tanah-2026.netlify.app/og-banner.png?v=2" />
+  <meta property="og:description" content="676 formasi eksplisit S-1 Ilmu Tanah • 1.250 total CPNS S-1 + 21 S-2 (Kemenhut, Kementan, BPS, BKKBN, BIN) • Alamat Kantor &amp; Maps • Analisis Persaingan • Unduh Excel/CSV." />
+  <meta property="og:image" content="https://cpns-ilmu-tanah-2026.netlify.app/og-banner.png?v=3" />
+  <meta property="og:image:secure_url" content="https://cpns-ilmu-tanah-2026.netlify.app/og-banner.png?v=3" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Info Formasi CPNS Ilmu Tanah 2026 — 676 Formasi S-1 Ilmu Tanah, 1.146 Total CPNS + 20 S-2, Alamat Kantor &amp; Analisis Persaingan" />
+  <meta property="og:image:alt" content="Info Formasi CPNS Ilmu Tanah 2026 — 676 Formasi S-1 Ilmu Tanah, 1.250 Total CPNS + 21 S-2, Alamat Kantor &amp; Analisis Persaingan" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Info Formasi CPNS Ilmu Tanah 2026" />
-  <meta name="twitter:description" content="Cek 1.146 formasi CPNS S-1 (Ilmu Tanah, Sumber Daya Lahan, Pertanian), 20 formasi S-2 &amp; bonus PPPK 2026 lengkap dengan alamat kantor &amp; analisis persaingan." />
-  <meta name="twitter:image" content="https://cpns-ilmu-tanah-2026.netlify.app/og-banner.png?v=2" />
+  <meta name="twitter:description" content="Cek 1.250 formasi CPNS S-1 (Ilmu Tanah, Sumber Daya Lahan, Pertanian), 21 formasi S-2 &amp; bonus PPPK 2026 lengkap dengan alamat kantor &amp; analisis persaingan." />
+  <meta name="twitter:image" content="https://cpns-ilmu-tanah-2026.netlify.app/og-banner.png?v=3" />
+  <link rel="preload" href="./data/formasi.json" as="fetch" crossorigin />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-C16YVSFC10"></script>
   <script>
@@ -221,6 +222,7 @@
         <div class="quick-chips" aria-label="Filter cepat wilayah atau unit">
           <span class="chips-label">Cepat:</span>
           <button type="button" class="chip" data-instansi="Kementerian Pertanian">Kementan</button>
+          <button type="button" class="chip" data-instansi="Badan Pusat Statistik">BPS</button>
           <button type="button" class="chip" data-q="BPDAS">BPDAS</button>
           <button type="button" class="chip" data-q="Taman Nasional">Taman Nasional</button>
           <button type="button" class="chip" data-q="Konservasi Sumber Daya Alam">BKSDA</button>
@@ -262,6 +264,8 @@
       <div class="master-detail">
         <div class="list-col">
           <div id="formasiList" class="cards-list" aria-live="polite">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
             <div class="skeleton-card"></div>
             <div class="skeleton-card"></div>
             <div class="skeleton-card"></div>

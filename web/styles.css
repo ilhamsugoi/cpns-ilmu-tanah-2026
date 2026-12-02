@@ -2425,3 +2425,28 @@ html[data-theme="dark"] .comp-very_low {
   color: var(--ink-muted);
   margin-top: 2px;
 }
+
+/* CLS stabilization: reserve layout space before formasi.json finishes rendering */
+.kpi-card {
+  min-height: 112px;
+}
+
+.status-summary {
+  min-height: 24px;
+}
+
+.master-detail {
+  min-height: 980px;
+}
+
+.list-col {
+  min-height: 980px;
+}
+
+.skeleton-card {
+  height: 196px;
+}
+
+.detail-sticky {
+  min-height: 560px;
+}
